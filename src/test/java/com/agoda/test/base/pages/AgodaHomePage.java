@@ -57,16 +57,15 @@ public class AgodaHomePage extends BaseMasterPage {
         log.info("Searching for destination: " + destination);
 
         try {
-            WebDriverWait shortWait = new WebDriverWait(Driver.webDriver, Duration.ofSeconds(8));
+            WebDriverWait shortWait = new WebDriverWait(Driver.webDriver, Duration.ofSeconds(12));
 
-            // Arama input alanını bul - farklı selector'ları hızlıca dene
+            // Arama input alanını bul
             WebElement searchInput = null;
             String[] inputSelectors = {
                 "[data-selenium='textInput']",
                 "input[placeholder*='destination']",
                 "input[name='destination']",
-                ".SearchBoxV2__Input input",
-                "input[data-testid='destination-input']"
+                ".SearchBoxV2__Input input"
             };
 
             for (String selector : inputSelectors) {
@@ -90,17 +89,17 @@ public class AgodaHomePage extends BaseMasterPage {
             searchInput.sendKeys(destination);
             log.info("Entered destination: " + destination);
 
-            // Dropdown suggestion'ı bekle ve seç - kısa timeout
+            // Dropdown suggestion'ı bekle ve seç
             try {
-                WebDriverWait suggestionWait = new WebDriverWait(Driver.webDriver, Duration.ofSeconds(5));
-                WebElement suggestion = suggestionWait.until(ExpectedConditions.elementToBeClickable(
-                    By.cssSelector("[data-selenium='autosuggest-item'], .AutoComplete__Option, [data-testid='suggestion-item']")));
+                Thread.sleep(2000);
+                WebElement suggestion = shortWait.until(ExpectedConditions.elementToBeClickable(
+                    By.cssSelector("[data-selenium='autosuggest-item']")));
                 suggestion.click();
-                log.info("Selected suggestion from dropdown");
+                log.info("Selected suggestion from dropdown - Calendar should open automatically");
 
-                // Antalya seçimi sonrası sayfa layout'unun güncellenmesi için bekle
-                Thread.sleep(1500);
-                log.info("Waited for page layout to update after destination selection");
+                // Antalya seçimi sonrası calendar otomatik açılması için bekle
+                Thread.sleep(3000);
+                log.info("Waited for calendar to auto-open after destination selection");
 
             } catch (Exception e) {
                 log.info("No dropdown appeared or timeout, continuing with typed text");
@@ -112,101 +111,36 @@ public class AgodaHomePage extends BaseMasterPage {
         }
     }
 
-    public void clickSearch() {
-        log.info("Clicking search button");
-        try {
-            WebDriverWait shortWait = new WebDriverWait(Driver.webDriver, Duration.ofSeconds(8));
-
-            // Çeşitli search button selector'larını hızlıca dene
-            String[] searchSelectors = {
-                "[data-selenium='searchButton']",
-                "button[type='submit']",
-                ".SearchBoxV2__SearchButton",
-                "[data-testid='search-button']",
-                "button[data-element-name='search-button']",
-                ".search-button",
-                "button:contains('Search')"
-            };
-
-            WebElement searchButton = null;
-            for (String selector : searchSelectors) {
-                try {
-                    searchButton = shortWait.until(ExpectedConditions.elementToBeClickable(By.cssSelector(selector)));
-                    log.info("Found search button with selector: " + selector);
-                    break;
-                } catch (Exception e) {
-                    // Hızlıca sonrakine geç
-                }
-            }
-
-            if (searchButton != null) {
-                // JavaScript ile de dene eğer normal click çalışmazsa
-                try {
-                    searchButton.click();
-                    log.info("Search button clicked successfully");
-                } catch (Exception e) {
-                    ((JavascriptExecutor) Driver.webDriver).executeScript("arguments[0].click();", searchButton);
-                    log.info("Search button clicked via JavaScript");
-                }
-
-                // Sonuç sayfası yüklenmesini bekle - kısa timeout
-                shortWait.until(ExpectedConditions.or(
-                    ExpectedConditions.urlContains("search"),
-                    ExpectedConditions.urlContains("hotels"),
-                    ExpectedConditions.presenceOfElementLocated(By.cssSelector(".search-results, .hotel-list, [data-testid='property-card']"))
-                ));
-
-            } else {
-                log.warn("Search button not found with any selector, trying Enter key");
-                // Enter tuşu ile de dene
-                WebElement activeElement = Driver.webDriver.switchTo().activeElement();
-                activeElement.sendKeys(org.openqa.selenium.Keys.ENTER);
-            }
-
-        } catch (Exception e) {
-            log.error("Error clicking search button: " + e.getMessage());
-            log.warn("Continuing despite search button error...");
-        }
-    }
-
     public void setCheckInDate(String checkInDate) {
         log.info("Setting check-in date: " + checkInDate);
         try {
-            WebDriverWait shortWait = new WebDriverWait(Driver.webDriver, Duration.ofSeconds(8));
+            WebDriverWait shortWait = new WebDriverWait(Driver.webDriver, Duration.ofSeconds(12));
 
-            // Antalya seçimi sonrası doğru check-in elementi
-            String[] checkInSelectors = {
-                "[data-selenium='checkInBox']",
-                "[data-selenium='checkInDate']",
-                "input[data-testid='check-in']",
-                ".check-in-date input",
-                ".SearchBoxV2__CheckIn input"
-            };
+            // Calendar zaten açık olmalı (Antalya seçimi sonrası), sadece bekle
+            Thread.sleep(2000);
+            log.info("Calendar should be open automatically, navigating to July 2026");
 
-            WebElement checkInElement = findElementBySelectors(checkInSelectors, shortWait);
-            if (checkInElement != null) {
-                checkInElement.click();
-                log.info("Clicked check-in box to open calendar");
+            // Temmuz 2026'ya gitmek için next month butonuna 7 kez bas
+            navigateToTargetMonth(7);
 
-                // Takvim açılması için kısa bekleme
-                Thread.sleep(1500);
-
-                // Temmuz 2026'ya gitmek için next month butonuna 7 kez bas
-                navigateToTargetMonth(7);
-
-                // 1 Temmuz 2026'yı seç
-                WebElement checkInDateElement = shortWait.until(ExpectedConditions.elementToBeClickable(
-                    By.cssSelector("span[data-selenium-date='2026-07-01']")));
-                checkInDateElement.click();
-                log.info("Selected check-in date: 1 July 2026");
-
-            } else {
-                log.warn("Check-in box element not found");
-            }
+            // 1 Temmuz 2026'yı seç - debug'da başarılı olan XPath selector
+            WebElement checkInDateElement = shortWait.until(ExpectedConditions.elementToBeClickable(
+                By.xpath("//span[@data-selenium-date='2026-07-01']")));
+            checkInDateElement.click();
+            log.info("Selected check-in date: 1 July 2026");
 
         } catch (Exception e) {
             log.error("Error setting check-in date: " + e.getMessage());
-            e.printStackTrace();
+            // Alternatif CSS selector ile dene
+            try {
+                WebDriverWait shortWait = new WebDriverWait(Driver.webDriver, Duration.ofSeconds(8));
+                WebElement checkInAlt = shortWait.until(ExpectedConditions.elementToBeClickable(
+                    By.cssSelector("span[data-selenium-date='2026-07-01']")));
+                checkInAlt.click();
+                log.info("Selected check-in date via CSS selector");
+            } catch (Exception e2) {
+                log.error("All check-in date selection methods failed: " + e2.getMessage());
+            }
         }
     }
 
@@ -215,81 +149,69 @@ public class AgodaHomePage extends BaseMasterPage {
         try {
             WebDriverWait shortWait = new WebDriverWait(Driver.webDriver, Duration.ofSeconds(8));
 
-            // 6 Temmuz 2026'yı seç (takvim zaten açık)
+            Thread.sleep(1000);
+
+            // 6 Temmuz 2026'yı seç - debug'da başarılı olan XPath selector
             WebElement checkOutDateElement = shortWait.until(ExpectedConditions.elementToBeClickable(
-                By.cssSelector("span[data-selenium-date='2026-07-06']")));
+                By.xpath("//span[@data-selenium-date='2026-07-06']")));
             checkOutDateElement.click();
             log.info("Selected check-out date: 6 July 2026");
 
-            // Takvimin kapanması için kısa bekleme
-            Thread.sleep(500);
+            // Tarih seçimi sonrası guest selection otomatik açılması için bekle
+            Thread.sleep(2000);
+            log.info("Date selection completed - Guest selection should open automatically");
 
         } catch (Exception e) {
             log.error("Error setting check-out date: " + e.getMessage());
+            // Alternatif CSS selector ile dene
+            try {
+                WebElement checkOutAlt = Driver.webDriver.findElement(
+                    By.cssSelector("span[data-selenium-date='2026-07-06']"));
+                checkOutAlt.click();
+                log.info("Selected check-out date via CSS selector");
+                Thread.sleep(2000);
+            } catch (Exception e2) {
+                log.error("All check-out date selection methods failed: " + e2.getMessage());
+            }
         }
     }
 
     // Hedef aya gitmek için next month butonuna belirtilen sayı kadar bas
     private void navigateToTargetMonth(int clickCount) {
         try {
-            WebDriverWait shortWait = new WebDriverWait(Driver.webDriver, Duration.ofSeconds(5));
-            log.info("Starting navigation to target month, will click " + clickCount + " times");
+            WebDriverWait shortWait = new WebDriverWait(Driver.webDriver, Duration.ofSeconds(8));
+            log.info("Starting navigation to July 2026, will click " + clickCount + " times");
 
             for (int i = 0; i < clickCount; i++) {
                 try {
-                    // Farklı next month button selector'larını dene
-                    String[] nextButtonSelectors = {
-                        "[data-selenium='calendar-next-month-button']",
-                        ".calendar-next-button",
-                        ".next-month-button",
-                        "[data-testid='calendar-next-month']",
-                        ".PaginationV2--next"
-                    };
+                    // Debug'da başarılı olan exact selector
+                    WebElement nextMonthButton = shortWait.until(ExpectedConditions.elementToBeClickable(
+                        By.cssSelector("button[data-selenium='calendar-next-month-button']")));
+                    nextMonthButton.click();
+                    log.info("Clicked next month button - " + (i + 1) + "/" + clickCount);
 
-                    WebElement nextMonthButton = null;
-                    for (String selector : nextButtonSelectors) {
-                        try {
-                            nextMonthButton = shortWait.until(ExpectedConditions.elementToBeClickable(
-                                By.cssSelector(selector)));
-                            if (nextMonthButton != null) {
-                                log.info("Found next month button with selector: " + selector);
-                                break;
-                            }
-                        } catch (Exception e) {
-                            // Sonraki selector'ı dene
-                        }
-                    }
-
-                    if (nextMonthButton != null) {
-                        nextMonthButton.click();
-                        log.info("Clicked next month button - " + (i + 1) + "/" + clickCount);
-
-                        // Her tıklama arasında takvimin güncellenmesi için bekleme
-                        Thread.sleep(500);
-                    } else {
-                        log.warn("Next month button not found at attempt " + (i + 1));
-                        break;
-                    }
+                    // Her tıklama arasında takvimin güncellenmesi için bekleme
+                    Thread.sleep(1000);
 
                 } catch (Exception e) {
                     log.warn("Could not click next month button at attempt " + (i + 1) + ": " + e.getMessage());
 
-                    // JavaScript ile deneme
+                    // XPath ile deneme (debug'da alternatif olarak çalıştı)
                     try {
-                        ((JavascriptExecutor) Driver.webDriver).executeScript(
-                            "document.querySelector('[data-selenium=\"calendar-next-month-button\"]').click();"
-                        );
-                        log.info("Clicked next month via JavaScript - " + (i + 1) + "/" + clickCount);
-                        Thread.sleep(500);
-                    } catch (Exception jsError) {
-                        log.error("JavaScript click also failed: " + jsError.getMessage());
+                        WebElement nextMonthXPath = Driver.webDriver.findElement(
+                            By.xpath("//button[@data-selenium='calendar-next-month-button']"));
+                        nextMonthXPath.click();
+                        log.info("Clicked next month via XPath - " + (i + 1) + "/" + clickCount);
+                        Thread.sleep(1000);
+                    } catch (Exception xpathError) {
+                        log.error("XPath click also failed: " + xpathError.getMessage());
                         break;
                     }
                 }
             }
 
             log.info("Completed month navigation, should be at July 2026");
-            Thread.sleep(1000); // Takvimin tam güncellenmesi için
+            Thread.sleep(1500); // Takvimin tam güncellenmesi için
 
         } catch (Exception e) {
             log.error("Error navigating to target month: " + e.getMessage());
@@ -315,106 +237,149 @@ public class AgodaHomePage extends BaseMasterPage {
         log.info(String.format("Setting guest details - Adults: %s, Children: %s, Child age: %s",
                 adults, children, childAge));
         try {
-            WebDriverWait shortWait = new WebDriverWait(Driver.webDriver, Duration.ofSeconds(8));
+            WebDriverWait shortWait = new WebDriverWait(Driver.webDriver, Duration.ofSeconds(15));
 
-            // Occupancy box'a tıkla
-            WebElement occupancyBox = shortWait.until(ExpectedConditions.elementToBeClickable(
-                By.cssSelector("div[data-selenium='occupancyBox']")));
-            occupancyBox.click();
-            log.info("Clicked occupancy box");
+            // Guest selection panel tarih seçimi sonrası otomatik açılmalı
+            Thread.sleep(3000);
+            log.info("Waiting for guest selection panel to appear automatically after date selection...");
 
-            // Dropdown açılması için bekle
-            Thread.sleep(1000);
+            // Step 1: Çocuk sayısını 1 arttır - Debug'da başarılı olan selector
+            log.info("Step 1: Adding 1 child to the selection");
+            WebElement childrenPlusButton = null;
 
-            // Çocuk sayısını 1 arttır (children plus button)
-            WebElement childrenPlusButton = shortWait.until(ExpectedConditions.elementToBeClickable(
-                By.cssSelector("button[data-selenium='plus'][data-element-name='occupancy-selector-panel-children']")));
-            childrenPlusButton.click();
-            log.info("Increased children count to 1");
-
-            // Yaş dropdown'ının açılması için bekle
-            Thread.sleep(1000);
-
-            // Çocuk yaş dropdown'ına tıkla
-            WebElement childAgeDropdown = shortWait.until(ExpectedConditions.elementToBeClickable(
-                By.cssSelector("[data-element-name='occ-child-age-dropdown']")));
-            childAgeDropdown.click();
-            log.info("Clicked child age dropdown");
-
-            // Yaş seçimi için kısa bekleme
-            Thread.sleep(500);
-
-            // 6 yaşını seç
-            try {
-                // Önce CSS selector ile dene
-                WebElement ageOption = shortWait.until(ExpectedConditions.elementToBeClickable(
-                    By.cssSelector("span[data-testid='title']")));
-
-                // 6 yaşı içeren elementi bul
-                java.util.List<WebElement> ageOptions = Driver.webDriver.findElements(
-                    By.cssSelector("span[data-testid='title']"));
-
-                WebElement sixYearOption = null;
-                for (WebElement option : ageOptions) {
-                    if (option.getText().contains("6 yaşında")) {
-                        sixYearOption = option;
-                        break;
-                    }
-                }
-
-                if (sixYearOption != null) {
-                    sixYearOption.click();
-                    log.info("Selected child age: 6");
-                } else {
-                    // XPath ile dene
-                    WebElement ageOptionXPath = shortWait.until(ExpectedConditions.elementToBeClickable(
-                        By.xpath("//span[@data-testid='title' and contains(text(), '6 yaşında')]")));
-                    ageOptionXPath.click();
-                    log.info("Selected child age: 6 via XPath");
-                }
-
-            } catch (Exception e) {
-                log.warn("Could not find 6 years age option: " + e.getMessage());
-                // Alternatif olarak sadece "6" içeren elementi dene
+            // Birkaç deneme ile children plus button'u bul
+            for (int attempt = 1; attempt <= 3; attempt++) {
                 try {
-                    WebElement ageAlt = shortWait.until(ExpectedConditions.elementToBeClickable(
-                        By.xpath("//span[contains(text(), '6')]")));
-                    ageAlt.click();
-                    log.info("Selected age option containing '6'");
-                } catch (Exception altError) {
-                    log.error("Could not select child age: " + altError.getMessage());
+                    childrenPlusButton = shortWait.until(ExpectedConditions.elementToBeClickable(
+                        By.cssSelector("button[data-selenium='plus'][data-element-name='occupancy-selector-panel-children']")));
+                    log.info("Found children plus button on attempt " + attempt);
+                    break;
+                } catch (Exception e) {
+                    log.info("Attempt " + attempt + " failed to find children plus button, retrying...");
+                    Thread.sleep(2000);
                 }
             }
 
+            if (childrenPlusButton != null) {
+                childrenPlusButton.click();
+                log.info("✓ Successfully increased children count to 1");
+                Thread.sleep(4000); // Yaş dropdown'ının görünmesi için bekle
+            } else {
+                log.warn("Could not find children plus button automatically, trying manual occupancy box click");
+                // Manuel occupancy box click dene
+                try {
+                    WebElement occupancyBox = Driver.webDriver.findElement(By.cssSelector("div[data-selenium='occupancyBox']"));
+                    occupancyBox.click();
+                    log.info("Manually clicked occupancy box");
+                    Thread.sleep(2000);
+
+                    childrenPlusButton = shortWait.until(ExpectedConditions.elementToBeClickable(
+                        By.cssSelector("button[data-selenium='plus'][data-element-name='occupancy-selector-panel-children']")));
+                    childrenPlusButton.click();
+                    log.info("✓ Successfully clicked children plus after manual occupancy click");
+                    Thread.sleep(4000);
+                } catch (Exception e2) {
+                    log.error("Manual occupancy box click also failed: " + e2.getMessage());
+                    throw new RuntimeException("Could not access guest selection panel", e2);
+                }
+            }
+
+            // Step 2: Çocuk yaş dropdown'ına tıkla
+            log.info("Step 2: Opening child age dropdown");
+            WebElement childAgeDropdown = shortWait.until(ExpectedConditions.elementToBeClickable(
+                By.cssSelector("[data-element-name='occ-child-age-dropdown']")));
+            childAgeDropdown.click();
+            log.info("✓ Child age dropdown opened");
+
+            // Yaş seçeneklerinin yüklenmesi için bekle
+            Thread.sleep(2000);
+
+            // Step 3: 6 yaşını seç - Debug'da başarılı olan method
+            log.info("Step 3: Selecting child age: " + childAge + " years");
+            try {
+                // Debug'da başarılı olan selector: span[data-testid='title']
+                java.util.List<WebElement> ageOptions = Driver.webDriver.findElements(
+                    By.cssSelector("span[data-testid='title']"));
+
+                WebElement targetAgeOption = null;
+
+                // Debug'da başarılı olan pattern matching
+                String[] patterns = {"6 yaşında", "6 years", "6", "6 yaş"};
+
+                for (String pattern : patterns) {
+                    for (WebElement option : ageOptions) {
+                        try {
+                            String optionText = option.getText().trim();
+                            if (optionText.toLowerCase().contains(pattern.toLowerCase())) {
+                                targetAgeOption = option;
+                                log.info("Found target age option: '" + optionText + "' with pattern: " + pattern);
+                                break;
+                            }
+                        } catch (Exception e) {
+                            // Continue to next option
+                        }
+                    }
+                    if (targetAgeOption != null) break;
+                }
+
+                if (targetAgeOption != null) {
+                    targetAgeOption.click();
+                    log.info("✓ Successfully selected child age: " + targetAgeOption.getText());
+                } else {
+                    log.warn("Target age not found with text patterns, trying XPath...");
+                    // Debug'da alternatif olarak başarılı olan XPath
+                    WebElement ageXPath = shortWait.until(ExpectedConditions.elementToBeClickable(
+                        By.xpath("//span[contains(text(), '6') and (contains(text(), 'yaş') or contains(text(), 'years'))]")));
+                    ageXPath.click();
+                    log.info("✓ Selected age via XPath: " + ageXPath.getText());
+                }
+
+            } catch (Exception ageError) {
+                log.error("Age selection failed: " + ageError.getMessage());
+                throw new RuntimeException("Could not select child age: " + childAge, ageError);
+            }
+
             // Seçim tamamlandıktan sonra bekle
-            Thread.sleep(1000);
+            Thread.sleep(2000);
+            log.info("✓ Guest details configuration completed successfully");
+            log.info("Final configuration: " + adults + " adults, " + children + " child (" + childAge + " years old)");
 
         } catch (Exception e) {
             log.error("Error setting guest details: " + e.getMessage());
             e.printStackTrace();
+            throw new RuntimeException("Failed to set guest details", e);
         }
     }
 
     public void clickFinalSearch() {
         log.info("Clicking final search button");
         try {
-            WebDriverWait shortWait = new WebDriverWait(Driver.webDriver, Duration.ofSeconds(8));
+            WebDriverWait shortWait = new WebDriverWait(Driver.webDriver, Duration.ofSeconds(12));
 
-            // Final search button'ı bul ve tıkla
+            Thread.sleep(2000);
+
+            // Debug'da test edilen search button selector'ları
             String[] finalSearchSelectors = {
                 "button.Searchbox__searchButton",
                 ".Searchbox__searchButton",
                 "button[data-selenium='searchButton']",
                 ".search-button",
-                "button[type='submit']"
+                "button[type='submit']",
+                "[data-testid='search-button']",
+                "button[data-element-name='search-button']"
             };
 
             WebElement finalSearchButton = null;
+            String workingSelector = null;
+
             for (String selector : finalSearchSelectors) {
                 try {
-                    finalSearchButton = shortWait.until(ExpectedConditions.elementToBeClickable(By.cssSelector(selector)));
-                    log.info("Found final search button with selector: " + selector);
-                    break;
+                    finalSearchButton = Driver.webDriver.findElement(By.cssSelector(selector));
+                    if (finalSearchButton.isDisplayed() && finalSearchButton.isEnabled()) {
+                        workingSelector = selector;
+                        log.info("Found final search button with selector: " + selector);
+                        break;
+                    }
                 } catch (Exception e) {
                     // Sonraki selector'ı dene
                 }
@@ -423,7 +388,7 @@ public class AgodaHomePage extends BaseMasterPage {
             if (finalSearchButton != null) {
                 try {
                     finalSearchButton.click();
-                    log.info("Final search button clicked successfully");
+                    log.info("Final search button clicked successfully with selector: " + workingSelector);
                 } catch (Exception e) {
                     // JavaScript ile tıklamayı dene
                     ((JavascriptExecutor) Driver.webDriver).executeScript("arguments[0].click();", finalSearchButton);
@@ -431,17 +396,37 @@ public class AgodaHomePage extends BaseMasterPage {
                 }
 
                 // Arama sonuçları sayfasının yüklenmesini bekle
-                shortWait.until(ExpectedConditions.or(
-                    ExpectedConditions.urlContains("search"),
-                    ExpectedConditions.urlContains("hotels"),
-                    ExpectedConditions.urlContains("results"),
-                    ExpectedConditions.presenceOfElementLocated(
-                        By.cssSelector(".hotel-list, .search-results, [data-testid='property-card'], .PropertyCardDesktop"))
-                ));
-                log.info("Search results page loaded");
+                WebDriverWait searchWait = new WebDriverWait(Driver.webDriver, Duration.ofSeconds(20));
+                try {
+                    searchWait.until(ExpectedConditions.or(
+                        ExpectedConditions.urlContains("search"),
+                        ExpectedConditions.urlContains("hotels"),
+                        ExpectedConditions.urlContains("results"),
+                        ExpectedConditions.presenceOfElementLocated(
+                            By.cssSelector(".hotel-list, .search-results, [data-testid='property-card'], .PropertyCardDesktop"))
+                    ));
+                    log.info("Search results page loaded successfully!");
+                    log.info("Current URL: " + Driver.webDriver.getCurrentUrl());
+                } catch (Exception e) {
+                    log.warn("Search results page load timeout, but search was triggered");
+                    log.info("Current URL: " + Driver.webDriver.getCurrentUrl());
+                }
 
             } else {
                 log.warn("Final search button not found with any selector");
+                // Debug: Sayfadaki tüm button'ları listele
+                java.util.List<WebElement> allButtons = Driver.webDriver.findElements(By.tagName("button"));
+                log.info("Available buttons on page: " + allButtons.size());
+                for (int i = 0; i < Math.min(allButtons.size(), 5); i++) {
+                    try {
+                        WebElement btn = allButtons.get(i);
+                        String text = btn.getText();
+                        String className = btn.getAttribute("class");
+                        log.info((i+1) + ". Button text: '" + text + "', class: '" + className + "'");
+                    } catch (Exception e) {
+                        log.warn("Error reading button " + (i+1));
+                    }
+                }
             }
 
         } catch (Exception e) {

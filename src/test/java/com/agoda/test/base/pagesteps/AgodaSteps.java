@@ -22,26 +22,34 @@ public class AgodaSteps extends BaseSteps {
     public void searchForHotels(String destination) {
         log.info("Step: Search for hotels in " + destination);
         AgodaHomePage.getInstance().searchDestination(destination);
-        AgodaHomePage.getInstance().clickSearch();
+        // searchDestination sonrası calendar otomatik açılıyor, ayrı click search gerekmez
+        log.info("Destination selected, calendar should open automatically");
     }
 
     @Step("Set check-in date as <checkInDate> and check-out date as <checkOutDate>")
     public void setDates(String checkInDate, String checkOutDate) {
         log.info("Step: Setting check-in date: " + checkInDate + " and check-out date: " + checkOutDate);
+        log.info("Calendar should be open automatically after destination selection");
         AgodaHomePage.getInstance().setCheckInDate(checkInDate);
         AgodaHomePage.getInstance().setCheckOutDate(checkOutDate);
+        log.info("Date selection completed - Guest selection should open automatically");
     }
 
     @Step("Set guest details with <adults> adults and <children> child aged <childAge>")
     public void setGuestDetails(String adults, String children, String childAge) {
         log.info("Step: Setting guest details - Adults: " + adults + ", Children: " + children + ", Child age: " + childAge);
+        log.info("Guest selection panel should be open automatically after date selection");
+        log.info("Will add " + children + " child aged " + childAge + " years to " + adults + " adults");
         AgodaHomePage.getInstance().setGuestDetails(adults, children, childAge);
+        log.info("Guest details configured successfully");
     }
 
     @Step("Click search to find hotels")
     public void clickFinalSearch() {
         log.info("Step: Clicking final search button to find hotels");
+        log.info("All selections completed, now searching for hotels");
         AgodaHomePage.getInstance().clickFinalSearch();
+        log.info("Search initiated, waiting for results page to load");
     }
 
     @Step("Apply filters for <starRating> star hotels with <breakfast> and <pool>")
