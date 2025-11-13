@@ -1,0 +1,12 @@
+# Hotel Search Preparation
+* Navigate to Agoda homepage
+* Search for hotels in "Antalya"
+* Set check-in date as "15-12-2024" and check-out date as "20-12-2024"
+* Set guest details with "2" adults and "1" child aged "8"
+
+# Login to Agoda
+* Go to Agoda login page
+* Enter email "<email>" and password "<password>"
+* Click login button
+
+
