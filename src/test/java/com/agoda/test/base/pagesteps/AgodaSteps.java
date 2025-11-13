@@ -38,8 +38,6 @@ public class AgodaSteps extends BaseSteps {
     @Step("Set guest details with <adults> adults and <children> child aged <childAge>")
     public void setGuestDetails(String adults, String children, String childAge) {
         log.info("Step: Setting guest details - Adults: " + adults + ", Children: " + children + ", Child age: " + childAge);
-        log.info("Guest selection panel should be open automatically after date selection");
-        log.info("Will add " + children + " child aged " + childAge + " years to " + adults + " adults");
         AgodaHomePage.getInstance().setGuestDetails(adults, children, childAge);
         log.info("Guest details configured successfully");
     }
@@ -47,9 +45,16 @@ public class AgodaSteps extends BaseSteps {
     @Step("Click search to find hotels")
     public void clickFinalSearch() {
         log.info("Step: Clicking final search button to find hotels");
-        log.info("All selections completed, now searching for hotels");
         AgodaHomePage.getInstance().clickFinalSearch();
-        log.info("Search initiated, waiting for results page to load");
+        log.info("Search initiated");
+    }
+
+    @Step("Apply 5-star filter to search results")
+    public void applyFiveStarFilter() {
+        log.info("Step: Applying 5-star filter to search results");
+        AgodaSearchResultsPage.getInstance().waitForSearchResults();
+        AgodaSearchResultsPage.getInstance().applyFiveStarFilter();
+        log.info("5-star filter applied successfully");
     }
 
     @Step("Apply filters for <starRating> star hotels with <breakfast> and <pool>")

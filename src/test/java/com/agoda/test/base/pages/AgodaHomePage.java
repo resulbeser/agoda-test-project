@@ -234,119 +234,86 @@ public class AgodaHomePage extends BaseMasterPage {
     }
 
     public void setGuestDetails(String adults, String children, String childAge) {
-        log.info(String.format("Setting guest details - Adults: %s, Children: %s, Child age: %s",
-                adults, children, childAge));
+        log.info("Setting guest details - Adults: " + adults + ", Children: " + children + ", Child age: " + childAge);
         try {
             WebDriverWait shortWait = new WebDriverWait(Driver.webDriver, Duration.ofSeconds(15));
 
-            // Guest selection panel tarih seçimi sonrası otomatik açılmalı
+            // Guest selection panel otomatik açılması için bekle
             Thread.sleep(3000);
-            log.info("Waiting for guest selection panel to appear automatically after date selection...");
+            log.info("Waiting for guest selection panel to appear automatically");
 
-            // Step 1: Çocuk sayısını 1 arttır - Debug'da başarılı olan selector
-            log.info("Step 1: Adding 1 child to the selection");
+            // Çocuk sayısını 1 arttır
             WebElement childrenPlusButton = null;
-
-            // Birkaç deneme ile children plus button'u bul
             for (int attempt = 1; attempt <= 3; attempt++) {
                 try {
                     childrenPlusButton = shortWait.until(ExpectedConditions.elementToBeClickable(
                         By.cssSelector("button[data-selenium='plus'][data-element-name='occupancy-selector-panel-children']")));
-                    log.info("Found children plus button on attempt " + attempt);
                     break;
                 } catch (Exception e) {
-                    log.info("Attempt " + attempt + " failed to find children plus button, retrying...");
                     Thread.sleep(2000);
                 }
             }
 
             if (childrenPlusButton != null) {
                 childrenPlusButton.click();
-                log.info("✓ Successfully increased children count to 1");
-                Thread.sleep(4000); // Yaş dropdown'ının görünmesi için bekle
+                log.info("Successfully increased children count to 1");
+                Thread.sleep(4000);
             } else {
-                log.warn("Could not find children plus button automatically, trying manual occupancy box click");
                 // Manuel occupancy box click dene
-                try {
-                    WebElement occupancyBox = Driver.webDriver.findElement(By.cssSelector("div[data-selenium='occupancyBox']"));
-                    occupancyBox.click();
-                    log.info("Manually clicked occupancy box");
-                    Thread.sleep(2000);
-
-                    childrenPlusButton = shortWait.until(ExpectedConditions.elementToBeClickable(
-                        By.cssSelector("button[data-selenium='plus'][data-element-name='occupancy-selector-panel-children']")));
-                    childrenPlusButton.click();
-                    log.info("✓ Successfully clicked children plus after manual occupancy click");
-                    Thread.sleep(4000);
-                } catch (Exception e2) {
-                    log.error("Manual occupancy box click also failed: " + e2.getMessage());
-                    throw new RuntimeException("Could not access guest selection panel", e2);
-                }
+                WebElement occupancyBox = Driver.webDriver.findElement(By.cssSelector("div[data-selenium='occupancyBox']"));
+                occupancyBox.click();
+                Thread.sleep(2000);
+                childrenPlusButton = shortWait.until(ExpectedConditions.elementToBeClickable(
+                    By.cssSelector("button[data-selenium='plus'][data-element-name='occupancy-selector-panel-children']")));
+                childrenPlusButton.click();
+                log.info("Successfully clicked children plus after manual occupancy click");
+                Thread.sleep(4000);
             }
 
-            // Step 2: Çocuk yaş dropdown'ına tıkla
-            log.info("Step 2: Opening child age dropdown");
+            // Çocuk yaş dropdown'ına tıkla
             WebElement childAgeDropdown = shortWait.until(ExpectedConditions.elementToBeClickable(
                 By.cssSelector("[data-element-name='occ-child-age-dropdown']")));
             childAgeDropdown.click();
-            log.info("✓ Child age dropdown opened");
-
-            // Yaş seçeneklerinin yüklenmesi için bekle
             Thread.sleep(2000);
 
-            // Step 3: 6 yaşını seç - Debug'da başarılı olan method
-            log.info("Step 3: Selecting child age: " + childAge + " years");
-            try {
-                // Debug'da başarılı olan selector: span[data-testid='title']
-                java.util.List<WebElement> ageOptions = Driver.webDriver.findElements(
-                    By.cssSelector("span[data-testid='title']"));
+            // Yaş seç
+            java.util.List<WebElement> ageOptions = Driver.webDriver.findElements(
+                By.cssSelector("span[data-testid='title']"));
 
-                WebElement targetAgeOption = null;
+            WebElement targetAgeOption = null;
+            String[] patterns = {"6 yaşında", "6 years", "6", "6 yaş"};
 
-                // Debug'da başarılı olan pattern matching
-                String[] patterns = {"6 yaşında", "6 years", "6", "6 yaş"};
-
-                for (String pattern : patterns) {
-                    for (WebElement option : ageOptions) {
-                        try {
-                            String optionText = option.getText().trim();
-                            if (optionText.toLowerCase().contains(pattern.toLowerCase())) {
-                                targetAgeOption = option;
-                                log.info("Found target age option: '" + optionText + "' with pattern: " + pattern);
-                                break;
-                            }
-                        } catch (Exception e) {
-                            // Continue to next option
+            for (String pattern : patterns) {
+                for (WebElement option : ageOptions) {
+                    try {
+                        String optionText = option.getText().trim();
+                        if (optionText.toLowerCase().contains(pattern.toLowerCase())) {
+                            targetAgeOption = option;
+                            break;
                         }
+                    } catch (Exception e) {
+                        // Continue to next option
                     }
-                    if (targetAgeOption != null) break;
                 }
-
-                if (targetAgeOption != null) {
-                    targetAgeOption.click();
-                    log.info("✓ Successfully selected child age: " + targetAgeOption.getText());
-                } else {
-                    log.warn("Target age not found with text patterns, trying XPath...");
-                    // Debug'da alternatif olarak başarılı olan XPath
-                    WebElement ageXPath = shortWait.until(ExpectedConditions.elementToBeClickable(
-                        By.xpath("//span[contains(text(), '6') and (contains(text(), 'yaş') or contains(text(), 'years'))]")));
-                    ageXPath.click();
-                    log.info("✓ Selected age via XPath: " + ageXPath.getText());
-                }
-
-            } catch (Exception ageError) {
-                log.error("Age selection failed: " + ageError.getMessage());
-                throw new RuntimeException("Could not select child age: " + childAge, ageError);
+                if (targetAgeOption != null) break;
             }
 
-            // Seçim tamamlandıktan sonra bekle
+            if (targetAgeOption != null) {
+                targetAgeOption.click();
+                log.info("Successfully selected child age: " + targetAgeOption.getText());
+            } else {
+                // XPath alternatifi
+                WebElement ageXPath = shortWait.until(ExpectedConditions.elementToBeClickable(
+                    By.xpath("//span[contains(text(), '6') and (contains(text(), 'yaş') or contains(text(), 'years'))]")));
+                ageXPath.click();
+                log.info("Selected age via XPath: " + ageXPath.getText());
+            }
+
             Thread.sleep(2000);
-            log.info("✓ Guest details configuration completed successfully");
-            log.info("Final configuration: " + adults + " adults, " + children + " child (" + childAge + " years old)");
+            log.info("Guest details configuration completed successfully");
 
         } catch (Exception e) {
             log.error("Error setting guest details: " + e.getMessage());
-            e.printStackTrace();
             throw new RuntimeException("Failed to set guest details", e);
         }
     }
